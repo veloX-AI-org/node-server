@@ -9,6 +9,10 @@ dotenv.config();
 app = express();
 PORT = process.env.PORT || 8000;
 
+if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+};
+
 app.set('view engine', 'ejs');
 
 app.use(express.json());
@@ -19,8 +23,15 @@ app.use(cookieParser());
 app.use(session({
     secret: process.env.SESSION_SECRET,
     resave: false,
-    saveUninitialized: true
-}))
+    saveUninitialized: true,
+    proxy: process.env.NODE_ENV === 'production',   
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+        maxAge: 7 * 24 * 60 * 60 * 1000               
+    }
+}));
 
 // Routes
 app.use('/', require('./routes/pages'));
@@ -40,5 +51,5 @@ app.use('/getAIResponse', require('./routes/query'));
 app.use("/getAllDocSummary", require('./routes/getallDocSummary')); 
 
 app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`Server running on http${process.env.NODE_ENV==='production'?'s':''}://localhost:${PORT}`);
 });
